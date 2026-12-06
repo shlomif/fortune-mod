@@ -285,3 +285,83 @@ EOF
 
     _common_tests( "local-dir is populated and not system-dir", $inst_dir, );
 }
+
+sub _delimit_cookie
+{
+    my ($text) = @_;
+    return $text . "%\n";
+}
+
+# TEST
+subtest "local databases" => sub {
+    plan tests => 6;
+    my $LOCALDIR_suffix = "local/foo";
+    my $inst_dir        = FortTestInst::install(
+        "fortune-percents-select-one-LOCALDIR",
+        +{
+            LOCALDIR_suffix => $LOCALDIR_suffix,
+        }
+    );
+    my $local_dir = path("$inst_dir/$LOCALDIR_suffix");
+    $local_dir->mkdir();
+    {
+        my $cookiefile_bn   = "testtoast";
+        my $cookiefile      = $local_dir->child($cookiefile_bn);
+        my @OTHER_BASENAMES = ( "a", "z", "mydb" );
+        my $text            = <<"EOF";
+This statement is false.
+%
+The diff between theory and practice is that, in theory, there isn't a diff
+between theory and practice, while, in practice, there is.
+%
+EOF
+        $cookiefile->spew_utf8($text);
+        _chdir_run(
+            $local_dir,
+            sub {
+                my @cmd;
+                foreach my $bn (@OTHER_BASENAMES)
+                {
+                    my $afile = $local_dir->child($bn);
+                    $afile->spew_utf8( map { ( $_ x 50 ), "\n%\n" } 1 .. 9 );
+                    @cmd = ( $inst_dir->child( 'bin', 'strfile' ), $afile, );
+
+                    print "Running [@cmd]\n";
+                    trap
+                    {
+                        system(@cmd);
+                    };
+
+                    like( $trap->stderr(), qr/\A\r?\n?\z/, "right error." );
+                }
+                @cmd = ( $inst_dir->child( 'bin', 'strfile' ), $cookiefile, );
+
+                print "Running [@cmd]\n";
+                trap
+                {
+                    system(@cmd);
+                };
+
+                like( $trap->stderr(), qr/\A\r?\n?\z/, "right error." );
+
+                @cmd = ( $inst_dir->child( 'games', 'fortune' ), "testtoast", );
+
+                print "Running [@cmd]\n";
+                my $ret = -1;
+                trap
+                {
+                    $ret = system(@cmd);
+                };
+
+                is( $ret, 0, "fortune exit code." );
+
+                like( $trap->stderr(), qr/\A\r?\n?\z/,
+                    "empty stderr; no error." );
+
+                return;
+            },
+        );
+    }
+    },
+    ;
+
