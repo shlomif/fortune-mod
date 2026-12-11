@@ -1228,19 +1228,17 @@ https://en.wikipedia.org/w/index.php?title=Code_coverage&oldid=1355385285
             UPDATE: this else-if gets invoked only when env_lang is absent,
             which is rare on many modern systems.
          * */
-        else if (!add_file(
-                     percent, fullpathname, NULL, &File_list, &File_tail, NULL))
+        else if ((!add_file(percent, fullpathname, NULL, &File_list, &File_tail,
+                     NULL)) &&
+                 (!add_file(
+                     percent, locpathname, NULL, &File_list, &File_tail, NULL)))
         {
-            if (!add_file(
-                    percent, locpathname, NULL, &File_list, &File_tail, NULL))
-            {
 #if 0
                 fprintf(stderr,
                     "add_file locpathname=<%s> fullpathname=<%s> \n",
                     locpathname, fullpathname);
 #endif
-                return false;
-            }
+            return false;
         }
     }
     return true;
