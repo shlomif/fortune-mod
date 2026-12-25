@@ -5,7 +5,7 @@ use warnings;
 
 use File::Find::Object ();
 use Path::Tiny         qw/ path /;
-use Test::More tests => 3;
+use Test::More tests => 4;
 use Test::Differences (qw( eq_or_diff ));
 
 my $tree = File::Find::Object->new( {}, $ENV{SRC_DIR} );
@@ -21,6 +21,7 @@ my %do_not_check = (
 );
 
 my @cr_or_backspace_results;
+my @empty_cookies_results;
 my @trailing_whitespace_results;
 my @tabs_results;
 while ( my $r = $tree->next_obj() )
@@ -46,6 +47,10 @@ while ( my $r = $tree->next_obj() )
             {
                 push @trailing_whitespace_results, $fn;
             }
+            elsif ( $contents =~ /\n%\s*?\n%\n/ms )
+            {
+                push @empty_cookies_results, $fn;
+            }
             elsif ( $bn =~ /\.[ch]\z/ and $contents =~ /\t/ )
             {
                 push @tabs_results, $fn;
@@ -64,6 +69,10 @@ while ( my $r = $tree->next_obj() )
 # TEST
 eq_or_diff( \@cr_or_backspace_results, [],
     "Files containing carriage returns or \"\\b\"s." );
+
+# TEST
+eq_or_diff( \@empty_cookies_results, [],
+    "Source files containing empty cookies." );
 
 # TEST
 eq_or_diff( \@trailing_whitespace_results,
